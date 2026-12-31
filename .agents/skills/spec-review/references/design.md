@@ -1,47 +1,44 @@
-# Checklist giai đoạn 5: Giao diện
+# Stage 4 Checklist — UI & Design System
 
-Tài liệu: `DESIGN.md`, `docs/ui-ux/page-map.md`, `docs/ui-ux/pages/*.md` (bỏ qua `_page-spec-template.md`). Đọc kèm `user-stories.md`, `rbac-matrix.md`, `enum.md`, `api-spec.md`, `PRODUCT.md` (Operating Context, Accessibility).
+Documents: `DESIGN.md`, `docs/ui-ux/page-map.md`, `docs/ui-ux/pages/*.md` (excluding `_page-spec-template.md`). Cross-check with `user-stories.md`, `rbac-matrix.md`, `enum.md`, `api-spec.md`, and `PRODUCT.md`.
 
-## Kiểm tra máy móc
+## Mechanical Checks
 
-### Design system (`DESIGN.md`)
+### Design System (`DESIGN.md`)
+- Every text-on-surface color pair has verified contrast results meeting the target WCAG level (flag untested pairs).
+- Semantic status colors cover success, warning, error, info, and disabled states.
+- Every user-visible enum value has a defined badge/color representation.
+- Tokens are named and applied consistently (flag raw hex/px/shadow values inside component rules).
+- Interactive states cover hover, visible focus, active, disabled, and loading.
+- Motion rules respect `prefers-reduced-motion`.
+- Responsive breakpoints cover the smallest viewport required by `PRODUCT.md`.
+- Accessibility rules match `PRODUCT.md`.
 
-- Mỗi màu dùng cho chữ trên nền có kết quả kiểm tra tương phản đạt mức đã chọn. Cặp màu chưa kiểm tra thì đánh dấu.
-- Có màu cho đủ trạng thái ngữ nghĩa: thành công, cảnh báo, lỗi, thông tin, vô hiệu hóa.
-- Mỗi giá trị enum hiển thị cho người dùng dưới dạng nhãn hoặc huy hiệu (trạng thái đơn, trạng thái thanh toán) có quy ước màu hoặc kiểu hiển thị.
-- Token được đặt tên và dùng thống nhất. Giá trị cứng (mã màu, px) xuất hiện trong quy tắc component mà không qua token thì đánh dấu.
-- Có quy định cho trạng thái tương tác: hover, focus nhìn thấy được, active, disabled, loading.
-- Mục chuyển động có tôn trọng thiết lập giảm chuyển động của người dùng.
-- Mục responsive có điểm ngắt và quy tắc cho màn hình nhỏ nhất mà `PRODUCT.md` yêu cầu.
-- Mục khả năng truy cập khớp `PRODUCT.md` mục Accessibility.
+### Page Map (`page-map.md`)
+- Every screen maps to user stories, and every interactive story maps to at least one screen.
+- Route guards match `rbac-matrix.md`.
+- Every primary role has a user journey traversing only registered screens.
+- Every screen links to its spec in `docs/ui-ux/pages/` or explicitly notes pending status.
+- No duplicate routes; private detail routes rely on backend ownership checks rather than obscurity.
 
-### Bản đồ trang (`page-map.md`)
+### Screen Specs (`docs/ui-ux/pages/*.md`)
+- Every spec includes purpose, components, actions, UI states, validation/messages, responsive behavior, and acceptance criteria.
+- Every API action references an existing endpoint and method in `api-spec.md`.
+- Every data-fetching screen defines loading, empty, error, and unauthorized states.
+- Every endpoint error code (`400`, `403`, `404`, `409`) has defined UI feedback.
+- Form validation matches API request constraints (required, length, format).
+- Conditional actions appear only in states allowed by `enum.md` and `BR-*`.
+- Irreversible actions (delete, cancel, pay) include confirmation and double-submit prevention.
+- Screen acceptance criteria trace directly back to story Gherkin scenarios.
 
-- Mỗi trang có story trong cột Story, và mỗi story có tương tác người dùng có ít nhất một trang. Story không có trang nào thì đánh dấu, trừ story chỉ chạy nền.
-- Cột Guard của mỗi trang khớp vai trò được phép trong `rbac-matrix.md`.
-- Mỗi vai trò chính có sơ đồ hành trình, và hành trình chỉ đi qua trang có trong danh sách.
-- Mỗi trang có spec trong `docs/ui-ux/pages/` hoặc ghi rõ chưa viết.
-- Đường dẫn không trùng nhau. Trang chi tiết tài nguyên riêng tư không lộ id dễ đoán mà không có kiểm tra quyền ở backend.
+## Probe Patterns
 
-### Spec trang (`docs/ui-ux/pages/*.md`)
-
-- Mỗi spec có đủ mục theo mẫu: mục đích, thành phần, nút và hành động, trạng thái giao diện, validate và thông báo, responsive, tiêu chí nghiệm thu.
-- Mỗi hành động gọi API có endpoint tồn tại trong `api-spec.md`, đúng method.
-- Mỗi trang lấy dữ liệu có đủ trạng thái: đang tải, rỗng, lỗi, không có quyền.
-- Mỗi mã lỗi mà endpoint có thể trả (`400`, `403`, `404`, `409`) có cách hiển thị trên trang.
-- Validate ở form khớp ràng buộc trong body của endpoint: bắt buộc, độ dài, định dạng.
-- Nút hoặc hành động chỉ hiện khi trạng thái cho phép (ví dụ nút hủy chỉ hiện ở trạng thái còn được hủy) và điều kiện đó khớp `enum.md` và BR.
-- Hành động gây hậu quả khó đảo ngược (xóa, hủy, thanh toán) có bước xác nhận và chống bấm hai lần.
-- Tiêu chí nghiệm thu của trang truy về kịch bản Gherkin của story tương ứng.
-
-## Mẫu hỏi ngược
-
-| Mẫu | Câu hỏi gợi ý |
+| Pattern | Probe Question |
 | --- | --- |
-| Dữ liệu cực đại | Tên sản phẩm rất dài, danh sách 1.000 dòng, ảnh lỗi không tải được: trang hiển thị thế nào? |
-| Trạng thái đổi giữa chừng | Người dùng đang mở trang thì dữ liệu đổi (đơn vừa bị hủy, giá vừa đổi): khi bấm hành động thì thấy gì? |
-| Mạng chậm | Thao tác mất 10 giây: người dùng có biết đang xử lý không, có bấm lại được không? |
-| Điện thoại | Bảng nhiều cột, thao tác kéo thả, xem 3D trên màn hình 375px thì sao? |
-| Bàn phím và trình đọc màn hình | Đi hết luồng chính chỉ bằng bàn phím được không? Thông báo lỗi có được đọc lên không? |
-| Nhiều vai trò | Một tài khoản giữ nhiều vai trò thì chuyển giữa các vùng giao diện thế nào? |
-| Quay lại và làm mới | Bấm quay lại hoặc tải lại trang giữa luồng thanh toán, giữa form nhiều bước thì dữ liệu có mất không, có gửi lặp không? |
+| Extreme data | How does the layout handle very long titles, 1,000+ rows, or broken images? |
+| Stale state | If underlying data changes while the screen is open, what happens on submit? |
+| Slow network | For 10-second operations, how is progress shown and duplicate submission blocked? |
+| Small viewports | How do multi-column tables, drag-and-drop, or canvases behave at 375px? |
+| Keyboard & SR | Can primary flows complete via keyboard alone with announced error messages? |
+| Multi-role switch | How does a user with multiple roles switch workspace contexts cleanly? |
+| Back & refresh | Do browser back/refresh actions mid-form preserve safe state without duplicate writes? |

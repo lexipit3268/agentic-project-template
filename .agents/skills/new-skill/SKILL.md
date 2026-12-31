@@ -9,6 +9,8 @@ effort: low
 
 # new-skill — Auto-Create Skills from Workflows
 
+> **Output language:** Write all outputs and responses in **English by default**, unless the user explicitly asks for Vietnamese.
+
 > Turn repetitive patterns into reusable skills. If you've done it three times, it should be a skill.
 
 ## When to new-skill

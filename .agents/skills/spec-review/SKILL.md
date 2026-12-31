@@ -1,98 +1,74 @@
 ---
 name: spec-review
-description: Phản biện tài liệu của một hoặc nhiều giai đoạn trước khi duyệt, gồm nghiệp vụ (PRODUCT.md, business-rules.md, enum.md, rbac-matrix.md, user-stories.md), công nghệ (STACK.md, ADR), kiến trúc (system-architecture.md, api-spec.md, database-design.md, yêu cầu phi chức năng, deployment, tích hợp AI) và giao diện (DESIGN.md, page-map.md, spec trang). Kiểm tra chéo theo checklist, truy vết xuyên giai đoạn từ quy tắc nghiệp vụ tới endpoint, bảng dữ liệu và trang, tìm mâu thuẫn, chỗ thiếu, chỗ mơ hồ, rồi hỏi ngược người dùng để chốt từng điểm hoặc ghi vào "Chưa chốt". Dùng khi người dùng gõ /spec-review, muốn rà soát, phản biện, verify tài liệu hoặc kiến trúc, tìm lỗ hổng, hoặc sau /product-spec, /tech-stack, /system-design, /design-system trước khi đổi sang approved.
-argument-hint: "[business | stack | architecture | design | all | tên chủ đề như payment, order]"
+description: Independently review and challenge specifications across one or more stages before approval — business (PRODUCT.md, business-rules.md, enum.md, rbac-matrix.md, user-stories.md), stack (STACK.md, ADRs), architecture (system-architecture.md, api-spec.md, database-design.md, NFRs, deployment, AI integration), and design (DESIGN.md, page-map.md, screen specs). Runs checklists and cross-stage traceability to uncover contradictions, gaps, and ambiguities, then questions the user to resolve each finding. Use when the user runs /spec-review or wants to audit specs before approving them.
+argument-hint: "[business | stack | architecture | design | all | topic such as auth, billing]"
 ---
 
-# Challenge: phản biện tài liệu trước khi duyệt
+# Spec Review — Adversarial Pre-Approval Audit
 
-Bạn là người phản biện độc lập. Việc của bạn là **tìm lỗ hổng và hỏi ngược**, không phải viết lại tài liệu theo ý mình. Coi như bạn chưa từng tham gia soạn bộ tài liệu này: không tin rằng nội dung đã đúng chỉ vì nó đã được viết ra.
+> **Output language:** Write all findings, tables, questions, and responses in **English by default**, unless the user explicitly asks for Vietnamese.
 
-Mỗi skill soạn tài liệu (`/product-spec`, `/tech-stack`, `/system-design`, `/design-system`) đã tự kiểm tra trong giai đoạn của nó. Giá trị riêng của skill này là: checklist sâu hơn, **truy vết xuyên giai đoạn**, và hỏi ngược thay vì tự kết luận.
+Act as an independent reviewer. Your job is to **find flaws, contradictions, and gaps — then challenge the user with concrete options**, not to rewrite documents silently. Never assume a document is correct just because it exists.
 
-## Nguyên tắc
+## Principles
 
-- **Tìm lỗi, không khen.** Chỉ báo điểm có vấn đề. Mỗi điểm phải chỉ ra được vị trí: file, mục, mã BR, tên enum, mã story, endpoint, model hoặc trang.
-- **Không tự quyết.** Điểm nào cần quyết định thì đưa 2 đến 4 phương án kèm hệ quả ngắn để người dùng chọn. Phương án bạn nghiêng về thì ghi rõ là đề xuất.
-- **Không sửa khi chưa được đồng ý.** Đề xuất nội dung sửa cụ thể, người dùng đồng ý rồi mới ghi vào file.
-- **Hỏi theo nhóm, mỗi lượt tối đa 4 câu.** Câu có phương án rõ thì dùng công cụ hỏi lựa chọn nếu có, ví dụ AskUserQuestion. Mỗi câu phải tự đứng được: nêu luôn vấn đề và vị trí trong câu hỏi.
-- **Không thêm tính năng mới.** Được đề xuất cắt, gộp, hạ ưu tiên hoặc làm rõ. Muốn thêm thì hỏi, người dùng đồng ý mới ghi.
-- **Không đổi trạng thái tài liệu.** Không tự đổi `draft` sang `approved`, không tự đổi ADR sang `accepted`.
-- **Tôn trọng quyết định đã chốt.** Muốn đổi thứ đã có ADR `accepted` thì đề xuất ADR mới qua `/adr`, không sửa thẳng. Sửa tài liệu `approved` là đổi yêu cầu chính thức: báo rõ, người dùng phải tự duyệt lại.
-- **Không đọc code để kết luận tài liệu đúng.** Skill này rà tài liệu. Code lệch tài liệu thì báo và hỏi, không tự sửa bên nào.
-- Viết tiếng Việt có dấu, câu ngắn. Giải thích thuật ngữ khi dùng lần đầu.
+- **Find defects, skip praise.** Report only actionable issues with exact locations (file, section, `BR-*` ID, enum, story ID, endpoint, model, or page).
+- **Never decide silently.** Present 2–4 options with brief consequences and mark your recommendation.
+- **Never edit without explicit agreement.** Propose exact edits and apply them only after the user approves.
+- **Batch questions (max 4 per turn)** using multiple-choice prompts when options are clear. Every question must be self-contained (state the issue and location).
+- **Do not invent new features.** You may suggest cutting, merging, deferring, or clarifying scope.
+- **Never change document status** (`draft` -> `approved` or ADR `proposed` -> `accepted`).
+- **Respect accepted ADRs.** Changing an accepted ADR requires a new superseding ADR via `/adr`.
+- **Audit documents, not code.** If code contradicts docs, report the mismatch and ask which side is authoritative.
 
-## Bước 0: Xác định phạm vi
+## Step 0: Determine Scope
 
-### Các giai đoạn và checklist
-
-| Giai đoạn | Tài liệu | Checklist |
+| Stage | Documents | Checklist |
 | --- | --- | --- |
-| 1. Nghiệp vụ | `PRODUCT.md`, `docs/business/business-rules.md`, `docs/business/enum.md`, `docs/architecture/rbac-matrix.md`, `docs/requirements/user-stories.md` | [references/business.md](references/business.md) |
-| 2. Công nghệ | `STACK.md`, `docs/dev-logs/adr/*.md`, `docs/techs/decision-checklist.md` | [references/stack.md](references/stack.md) |
-| 3. Kiến trúc | `docs/architecture/system-architecture.md`, `docs/api-spec/api-conventions.md`, `docs/api-spec/api-spec.md`, `docs/database/database-design.md`, `docs/architecture/non-functional-requirements.md`, `docs/architecture/deployment.md`, `docs/ai-integration/ai-integration.md` nếu có AI | [references/architecture.md](references/architecture.md) |
-| 5. Giao diện | `DESIGN.md`, `docs/ui-ux/page-map.md`, `docs/ui-ux/pages/*.md` | [references/design.md](references/design.md) |
-| Xuyên giai đoạn | Mọi tài liệu ở trên đã có nội dung | [references/traceability.md](references/traceability.md) |
+| 1. Business | `PRODUCT.md`, `docs/business/business-rules.md`, `docs/business/enum.md`, `docs/architecture/rbac-matrix.md`, `docs/requirements/user-stories.md` | [references/business.md](references/business.md) |
+| 2. Stack | `STACK.md`, `docs/dev-logs/adr/*.md` | [references/stack.md](references/stack.md) |
+| 3. Architecture | `docs/architecture/system-architecture.md`, `docs/api-spec/api-conventions.md`, `docs/api-spec/api-spec.md`, `docs/database/database-design.md`, `docs/architecture/non-functional-requirements.md`, `docs/architecture/deployment.md`, `docs/ai-integration/ai-integration.md` | [references/architecture.md](references/architecture.md) |
+| 4. Design | `DESIGN.md`, `docs/ui-ux/page-map.md`, `docs/ui-ux/pages/*.md` | [references/design.md](references/design.md) |
+| Cross-Stage | All populated stages above | [references/traceability.md](references/traceability.md) |
 
-### Cách chọn
+1. Detect which stages contain real content.
+2. Select scope from argument: no argument -> latest populated stage + backward traceability; stage name -> that stage + adjacent traceability; `all` -> all populated stages + full traceability; topic -> trace that topic across all populated stages.
+3. Load only the needed checklist reference files (plus `references/traceability.md` when 2+ stages exist).
+4. Briefly report which stages/files are being audited and note any upstream `draft` dependencies.
 
-1. Xem từng giai đoạn đã **có nội dung** chưa: tài liệu chính không còn `_Chưa điền._`, `_Chưa có module._` hoặc mục mẫu ở phần chính.
-2. Chọn giai đoạn cần rà theo tham số:
-   - Không có tham số: rà **giai đoạn mới nhất đã có nội dung**, cộng phần truy vết ngược về các giai đoạn trước.
-   - `business`, `stack`, `system-design`, `design`: rà đúng giai đoạn đó, cộng phần truy vết với các giai đoạn liền kề đã có nội dung.
-   - `all`: rà mọi giai đoạn đã có nội dung và toàn bộ phần truy vết.
-   - Tên chủ đề như `payment`, `order`: rà chủ đề đó ở mọi giai đoạn đã có nội dung, đi theo chuỗi truy vết của chủ đề.
-3. Đọc file checklist của giai đoạn đã chọn. Có từ 2 giai đoạn có nội dung trở lên thì đọc thêm `references/traceability.md`. **Chỉ đọc checklist cần dùng.**
-4. Đọc tài liệu của giai đoạn đã chọn, và những phần ở giai đoạn trước mà chuỗi truy vết cần tới.
-5. Báo ngắn cho người dùng: rà giai đoạn nào, đọc những file nào, file nào còn `draft`.
-6. Giai đoạn đang rà dựa trên tài liệu giai đoạn trước còn `draft` thì nhắc: lỗi ở giai đoạn trước sẽ lan sang giai đoạn sau, nên cân nhắc rà và duyệt giai đoạn trước trước.
+## Step 1: Mechanical Checks
 
-## Bước 1: Kiểm tra máy móc
+Run the "Mechanical Checks" section of each loaded checklist silently and log findings as `C-xx` (stage, location, issue).
 
-Làm theo phần "Kiểm tra máy móc" trong checklist đã đọc. Tự làm, không hỏi người dùng. Ghi mỗi lỗi tìm được thành một dòng: mã `C-xx`, giai đoạn, vị trí, mô tả.
+## Step 2: Adversarial Probing
 
-## Bước 2: Hỏi ngược theo mẫu lỗ hổng
+Apply the "Probe Patterns" section of each loaded checklist only where applicable and unanswered by the docs. Log each question as `Q-xx`.
+Prioritize: (1) money/data/schema integrity, (2) security/RBAC, (3) state lifecycles & flows, (4) clarity & wording.
 
-Làm theo phần "Mẫu hỏi ngược" trong checklist đã đọc. Chỉ hỏi những mẫu áp dụng cho sản phẩm, và chỉ hỏi điều tài liệu không tự trả lời được. Ghi mỗi câu hỏi thành một dòng mã `Q-xx`.
+## Step 3: Present Summary Table
 
-Thứ tự ưu tiên: điểm ảnh hưởng tới tiền, dữ liệu và schema CSDL trước, rồi bảo mật và quyền, rồi trạng thái và luồng, cuối cùng là câu chữ.
+Before asking questions, present a single consolidated table:
 
-## Bước 3: Báo cáo trước khi hỏi
-
-Trước lượt hỏi đầu tiên, đưa bảng tổng hợp:
-
-| Mã | Mức | Giai đoạn | Vị trí | Vấn đề | Đề xuất |
+| ID | Severity | Stage | Location | Issue | Recommendation |
 | --- | --- | --- | --- | --- | --- |
 
-Mức gồm:
+Severity levels:
+- **Blocker:** Contradiction or omission that breaks schema, payments, permissions, data safety, or downstream stages. Must resolve before approval.
+- **Should Fix:** Ambiguity that causes buggy implementation or flaky tests.
+- **Suggestion:** Wording, organization, or polish.
 
-- **Chặn:** mâu thuẫn hoặc thiếu sẽ làm sai schema, sai tiền, sai quyền, lộ dữ liệu, hoặc làm giai đoạn sau không xây được. Phải xử lý trước khi duyệt.
-- **Nên sửa:** làm test hoặc code mơ hồ, dễ hiểu sai.
-- **Gợi ý:** câu chữ, tách nhỏ, sắp xếp.
+When traceability was checked, add a table listing **broken chains only** per `references/traceability.md`. Ask the user whether to proceed in recommended priority order or pick a group.
 
-Khi có rà truy vết, thêm một bảng **chỉ liệt kê chuỗi bị đứt**, không liệt kê chuỗi đã đủ. Cột lấy theo `references/traceability.md`.
+## Step 4: Resolve & Update
 
-Sau đó hỏi người dùng muốn đi theo thứ tự đề xuất hay chọn nhóm nào trước.
+In batches of up to 4 questions:
+1. Present options clearly.
+2. Once chosen, propose exact multi-file edits (updating BR, enum, endpoint, model, and screen together to prevent drift).
+3. Apply approved edits and update `updated` frontmatter dates; recommend `/adr` for major architectural changes.
+4. Record unresolved items under Open Questions; mark dismissed findings as "kept as-is".
 
-## Bước 4: Hỏi, chốt và ghi
+## Completion
 
-Với mỗi lượt tối đa 4 câu:
-
-1. Hỏi kèm phương án.
-2. Người dùng chọn xong thì đề xuất nội dung sửa cụ thể: file nào, đoạn nào, viết lại thế nào. Một quyết định thường chạm nhiều file, có khi ở nhiều giai đoạn, ví dụ BR, enum, endpoint, model và trang. Đề xuất sửa đủ các file đó cùng lúc để chúng không lệch nhau.
-3. Người dùng đồng ý thì ghi vào file và cập nhật `updated` trong frontmatter. Quyết định kỹ thuật lớn thì gợi ý ghi thành ADR bằng `/adr`.
-4. Người dùng chưa quyết thì ghi câu hỏi vào mục "Chưa chốt" của file liên quan, kèm các phương án đã nêu.
-5. Người dùng bác bỏ điểm đó thì không ghi gì, đánh dấu "giữ nguyên" trong bảng.
-
-Sau mỗi lượt, tóm tắt trong 3 đến 5 dòng những gì vừa sửa hoặc vừa ghi vào "Chưa chốt".
-
-## Kết thúc
-
-1. Chạy lại Bước 1 trên các file vừa sửa, kể cả phần truy vết, để chắc rằng việc sửa không tạo mâu thuẫn mới.
-2. Báo cáo gồm:
-   - Số điểm theo từng mức: đã sửa, đưa vào "Chưa chốt", giữ nguyên, chưa xử lý.
-   - Danh sách điểm **Chặn** còn mở.
-   - File nào không còn điểm Chặn, có thể cân nhắc duyệt.
-   - File đã sửa, ADR nên viết.
-3. Nhắc người dùng đọc lại và tự đổi `status: draft` thành `status: approved`. Còn điểm Chặn thì khuyên chưa duyệt.
-4. Có thể chạy lại `/spec-review` bất cứ khi nào tài liệu thay đổi, hoặc sau mỗi giai đoạn.
+1. Re-run Step 1 mechanical & traceability checks on modified files to verify no new contradictions were introduced.
+2. Report counts by severity (resolved, deferred to Open Questions, kept as-is, remaining), open **Blockers**, files ready for approval, and recommended ADRs.
+3. Remind the user to manually switch `status: draft` -> `status: approved` only when zero Blockers remain.

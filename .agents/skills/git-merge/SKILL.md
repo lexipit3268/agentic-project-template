@@ -9,6 +9,8 @@ version: 1.1.0
 
 # git-merge — Safe Git Merge, Rebase & Conflict Resolution
 
+> **Output language:** Write all outputs and responses in **English by default**, unless the user explicitly asks for Vietnamese.
+
 > Merge with precision, resolve conflicts through contextual understanding, verify with builds, and rollback safely when blocked.
 
 ## Overview

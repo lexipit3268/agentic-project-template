@@ -1,63 +1,53 @@
-# Checklist giai đoạn 1: Nghiệp vụ
+# Stage 1 Checklist — Business & Requirements
 
-Tài liệu: `PRODUCT.md`, `docs/business/business-rules.md`, `docs/business/enum.md`, `docs/architecture/rbac-matrix.md`, `docs/requirements/user-stories.md`.
+Documents: `PRODUCT.md`, `docs/business/business-rules.md`, `docs/business/enum.md`, `docs/architecture/rbac-matrix.md`, `docs/requirements/user-stories.md`.
 
-## Kiểm tra máy móc
+## Mechanical Checks
 
-### Trạng thái và enum
+### States & Enums
+- Every arrow in `business-rules.md` `stateDiagram-v2` exists in `enum.md` "Transitions To", and vice versa.
+- Every state in diagrams matches `enum.md` spelling verbatim.
+- Every state machine has a terminal state; states with empty transitions must be genuine terminal states.
+- Waiting states (pending approval, pending payment) without a timeout or auto-transition are flagged as **stuck-state risks**.
+- Duplicate enums describing the same lifecycle are flagged as **duplicate sources of truth**.
+- Computed/derived states (e.g., out-of-stock derivable from inventory count) stored redundantly as status columns are flagged.
+- Mid-flight cancellation states are defined for every multi-step entity lifecycle.
+- "Open Questions" is not marked "None" while unresolved gaps exist.
 
-- Mỗi mũi tên trong `stateDiagram-v2` của `business-rules.md` có trong cột "Chuyển sang" của `enum.md`, và ngược lại.
-- Mỗi giá trị trong sơ đồ có trong enum. Tên viết giống hệt nhau.
-- Mỗi máy trạng thái có trạng thái cuối. Trạng thái có cột "Chuyển sang" trống phải thật sự là trạng thái cuối trong sơ đồ.
-- Trạng thái nào chờ một bên hành động (chờ xác nhận, chờ thanh toán, chờ duyệt) mà không có hạn chờ hoặc bước tự chuyển thì đánh dấu **có thể kẹt**.
-- Hai enum mô tả cùng một sự việc (cùng tên giá trị ở hai enum, hoặc trạng thái của thực thể A lặp lại vòng đời của thực thể B) thì đánh dấu **trùng nguồn sự thật**.
-- Trạng thái tính ra được từ dữ liệu khác (ví dụ hết hàng suy từ tồn kho) mà lại lưu thành status thì đánh dấu.
-- Thực thể có vòng đời mà khi bị hủy ở giữa chừng không có trạng thái thể hiện (ví dụ thanh toán của đơn bị hủy khi chưa thu tiền) thì đánh dấu.
-- Mục "Chưa chốt" ghi "Chưa có" trong khi bạn tìm thấy điểm còn mở thì đánh dấu.
+### Rules, RBAC & Stories
+- Every Must-Have MVP feature in `PRODUCT.md` maps to at least one `BR-*` rule and one user story.
+- Every feature mentioned anywhere (roles, RBAC, positioning) either has a `BR-*` rule or is explicitly listed under Out-of-Scope.
+- Every `BR-*` rule is referenced by at least one story, and every referenced `BR-*` ID exists.
+- Autonomous/exception `BR-*` behaviors (auto-expiry, cancellation, account lock) have explicit test scenarios.
+- Every conditional `*` cell in `rbac-matrix.md` has a backing `BR-*` rule or constraint note, and permissions never contradict `BR-*`.
+- Every role in user stories exists in `rbac-matrix.md`; no single RBAC row merges resources with different permission models.
+- Every event requiring another party's action has a defined notification type.
+- Lockable/suspendable entities have status values and `BR-*` rules specifying downstream data impact.
 
-### Quy tắc, quyền và story
+### Stories & Acceptance Criteria
+- **INVEST:** One primary role and goal per story; split stories bundling 2+ roles or 3+ unrelated features.
+- At least one happy-path scenario and one blocked/error scenario per story.
+- Every scenario tests one behavior with explicit `Given` / `When` / `Then` (no vague `Then` like "appropriate error" — require exact HTTP code `400/401/403/404/409`, new state, or payload).
+- Priority tiers are balanced (flag if >= 80% share the same priority).
+- Baseline flows in scope (signup, login, password reset, profile) have stories.
 
-- Mỗi tính năng trong "MVP phải có" của `PRODUCT.md` có ít nhất một BR và một story.
-- Mỗi tính năng hoặc khả năng được nhắc tên ở bất kỳ file nào (vai trò, RBAC, positioning) phải có BR, nếu không thì phải nằm trong "Không làm trong MVP".
-- Mỗi BR được ít nhất một story tham chiếu. Mỗi mã BR mà story tham chiếu tồn tại thật.
-- BR có hành vi riêng (tự động sau N ngày, bên thứ hai hủy, khóa hoặc tạm ngưng) thì có kịch bản kiểm thử hành vi đó, không chỉ được liệt kê trong "Quy tắc liên quan".
-- Mỗi ô có `*` trong ma trận RBAC có BR hoặc cột "Ràng buộc" giải thích điều kiện.
-- Quyền trong RBAC không mâu thuẫn với BR. Ví dụ RBAC cho sửa nhưng BR chỉ cho phản hồi, hoặc BR cho một vai trò làm việc mà RBAC ghi `-`. Cột "Ràng buộc" mô tả khớp với ký hiệu `CRUD` của dòng đó.
-- Mỗi vai trò trong story có trong `rbac-matrix.md`.
-- Một dòng RBAC không gộp các tài nguyên có quyền khác nhau.
-- Sự kiện mà một bên khác phải xử lý (yêu cầu mới, chờ duyệt, bị báo cáo, khiếu nại mới) có loại thông báo gửi cho bên đó.
-- Vai trò hoặc thực thể có thể bị khóa, tạm ngưng hoặc vô hiệu hóa (tài khoản, cửa hàng) có trạng thái thể hiện việc đó, nếu một vai trò khác có quyền "quản lý" nó. Có BR nói rõ hệ quả lên dữ liệu liên quan.
-- Ví dụ, story và BR không mâu thuẫn nhau về giới hạn số lượng (ví dụ quy tắc cho 1 mã mỗi đơn con, story lại chặn 2 mã trong một lượt checkout nhiều đơn con).
+### Scope
+- Roadmap phases in `PRODUCT.md` align with MVP Must-Haves.
+- Features requiring capabilities outside stated project goals are flagged as **scope risks** (never silently cut).
 
-### Story và tiêu chí chấp nhận
+## Probe Patterns
 
-- **INVEST:** mỗi story một vai trò chính và một mục tiêu. Story gộp từ 2 vai trò hoặc từ 3 tính năng trở lên thì đánh dấu, đề xuất cách tách.
-- Mỗi story có ít nhất một kịch bản thành công và một kịch bản bị chặn.
-- Mỗi tính năng nêu trong tiêu đề hoặc "Tôi muốn" của story có kịch bản tương ứng.
-- Mỗi kịch bản kiểm thử một hành vi. Chuỗi When và And chạy cả luồng nhiều bước, hoặc gộp hai hành vi bằng "hoặc", thì đề xuất tách.
-- Mỗi kịch bản có đủ `Given`, `When`, `Then`. Điều kiện "nếu ... thì" viết trong `When` hoặc `And` là dấu hiệu cần tách kịch bản.
-- Phần Then kiểm tra được. Cụm mơ hồ như "mã lỗi phù hợp", "thông báo rõ", "không khẳng định chính xác", hoặc hai mã lỗi nối bằng "hoặc" phải thay bằng kết quả cụ thể: một mã `400`, `401`, `403`, `404`, `409`, trạng thái mới, dữ liệu trả về.
-- **Ưu tiên có phân tầng.** Nếu từ 80% story trở lên cùng một mức ưu tiên thì đánh dấu.
-- Có story cho các luồng nền mà sản phẩm nào cũng cần nếu nằm trong phạm vi: đăng ký, đăng nhập, quên mật khẩu, hồ sơ cá nhân.
-
-### Phạm vi
-
-- Lộ trình theo giai đoạn trong `PRODUCT.md` khớp với "MVP phải có". Tính năng được xếp vào giai đoạn sau mà vẫn nằm trong MVP hoặc vẫn là ưu tiên cao nhất thì đánh dấu.
-- Tính năng cần năng lực ngoài mục tiêu đã nêu của dự án (ví dụ dự án phục vụ vị trí backend mà MVP phụ thuộc thị giác máy tính) thì đánh dấu là **rủi ro phạm vi**, không tự cắt.
-
-## Mẫu hỏi ngược
-
-| Mẫu | Câu hỏi gợi ý |
+| Pattern | Probe Question |
 | --- | --- |
-| Luồng giao nhau | Một thao tác tạo ra nhiều bản ghi (tách đơn, tách lịch, chia nhóm) thì tiền, phí, mã giảm giá, giữ chỗ chia cho từng bản ghi thế nào? Hủy một bản ghi con thì phần chung xử lý ra sao? |
-| Một phần | Trả hoặc hủy một phần (một món trong đơn, một buổi trong gói) có được không? Trạng thái cấp cha thể hiện thế nào? |
-| Bên kia im lặng | Bên phải hành động không phản hồi sau bao lâu thì hệ thống tự làm gì? |
-| Thời hạn | Mỗi quyền đổi ý (hủy, trả, khiếu nại, sửa) kéo dài bao lâu? Hết hạn thì trạng thái nào thành cuối? |
-| Tiền | Mỗi phương thức thanh toán đổi sang đã trả ở thời điểm nào? Ai hoàn tiền, hoàn bao nhiêu, lượt dùng mã có được trả lại không? |
-| Tài nguyên giới hạn | Tồn kho, chỗ, suất bị giữ khi nào, trừ thật khi nào, trả lại khi nào? Hai người cùng lấy phần cuối thì sao? |
-| Sửa sau khi đã dùng | Bên bán sửa dữ liệu đang được dùng (đang bán, đang trong đơn, đang chờ duyệt) thì bản ghi cũ ra sao, có phải duyệt lại không? |
-| Xóa | Dữ liệu đã có quan hệ (đơn, đánh giá, thanh toán) bị xóa thì xóa cứng hay ẩn? Ai còn xem được? |
-| Nhiều vai trò | Một tài khoản giữ nhiều vai trò thì có tự thao tác lên dữ liệu của chính mình ở vai trò kia được không (tự mua hàng của mình, tự đánh giá)? |
-| Lạm dụng | Ai được báo cáo, khiếu nại? Giới hạn số lần? Bên bị khiếu nại có quyền gì? Khiếu nại khác yêu cầu trả hàng ở điểm nào? |
-| Dịch vụ ngoài lỗi | AI, cổng thanh toán, dịch vụ lưu file lỗi hoặc chậm thì luồng nào vẫn chạy, luồng nào dừng, người dùng thấy gì? |
-| Dữ liệu riêng tư | Ai xem được dữ liệu nhạy cảm, có chia sẻ công khai không, chia sẻ kiểu gì, thu hồi thế nào? |
+| Split records | When one action creates multiple child records (split orders/schedules), how are totals, fees, discounts, and partial cancellations handled? |
+| Partial actions | Are partial refunds/cancellations allowed, and how does parent status reflect them? |
+| Silent actor | If a required party never responds, after how long does the system auto-resolve? |
+| Deadlines | How long does each cancellation/edit/dispute window stay open before becoming final? |
+| Money | At what exact event does each payment method mark as paid, and who handles refunds? |
+| Scarce resources | When is inventory/capacity reserved, decremented, and released under concurrent requests? |
+| Edit after use | If an owner edits active data (published item, active order), what happens to existing references and approval status? |
+| Deletion | For records with foreign-key history, is deletion soft-archive or hard-delete, and who can still view them? |
+| Multi-role self-action | Can a user holding multiple roles act on their own data across roles? |
+| Abuse & disputes | Who can report/dispute, what rate limits apply, and what rights does the reported party have? |
+| External failure | When AI, payment gateway, or storage fails or stalls, which flows degrade gracefully vs block? |
+| Private data | Who can view sensitive files/data, how are links scoped, and how is access revoked? |

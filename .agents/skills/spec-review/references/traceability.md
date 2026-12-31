@@ -1,40 +1,40 @@
-# Truy vết xuyên giai đoạn
+# Cross-Stage Traceability
 
-Mỗi skill soạn tài liệu chỉ kiểm tra trong giai đoạn của nó. Phần này kiểm tra **chuỗi nối giữa các giai đoạn**: một quy tắc nghiệp vụ có thật sự được thực hiện ở API, CSDL và giao diện không. Chỉ kiểm tra những mắt xích thuộc giai đoạn đã có nội dung.
+Individual stage skills check internal consistency. This checklist audits **end-to-end chains across stages** to confirm every business rule is actually realized in the API, database, and UI. Audit only links whose stages have populated content.
 
-## Chuỗi chính
+## Primary Chain
 
 ```
-BR → story (kịch bản) → endpoint hoặc job → model và trường → trang → tiêu chí nghiệm thu
+BR -> Story (Scenario) -> Endpoint / Job -> Model & Columns -> Screen -> Acceptance Criteria
 ```
 
-| Mắt xích | Kiểm tra |
+| Link | Check |
 | --- | --- |
-| BR → story | Mỗi BR có story tham chiếu. Story tham chiếu BR có thật |
-| Story → endpoint | Mỗi kịch bản có hành động của người dùng có endpoint thực hiện. Kịch bản tự động có job thực hiện |
-| BR → endpoint | Mỗi endpoint ghi mã BR trong mục "Quy tắc", mã đó tồn tại. Endpoint không truy về BR hoặc story nào là **tính năng thừa** |
-| Endpoint → model | Mỗi trường trong body và response có trường tương ứng trong từ điển dữ liệu, cùng kiểu |
-| Story → trang | Mỗi story có tương tác người dùng có trang trong `page-map.md` |
-| Trang → endpoint | Mỗi hành động trên trang gọi endpoint có trong `api-spec.md` |
-| Kịch bản → test | Mỗi kịch bản Gherkin có thể viết thành test với endpoint và dữ liệu đã thiết kế. Kịch bản cần dữ liệu hoặc trạng thái mà schema không biểu diễn được thì đánh dấu |
+| BR -> Story | Every `BR-*` is referenced by a story, and every referenced `BR-*` exists |
+| Story -> Endpoint/Job | Every user-triggered scenario maps to an endpoint; every autonomous scenario maps to a job |
+| BR -> Endpoint | Every endpoint cites valid `BR-*` IDs; endpoints tracing to neither a BR nor story are flagged as **unscoped features** |
+| Endpoint -> Model | Every request/response field maps to matching model columns and data types |
+| Story -> Screen | Every interactive story maps to a screen in `docs/ui-ux/page-map.md` |
+| Screen -> Endpoint | Every screen action calls a documented endpoint in `docs/api-spec/api-spec.md` |
+| Scenario -> Test | Every Gherkin scenario is testable with the designed endpoints and schema |
 
-## Chuỗi phụ
+## Secondary Chains
 
-| Chuỗi | Kiểm tra |
+| Chain | Check |
 | --- | --- |
-| Enum | `enum.md` → kiểu trong schema → giá trị trong API → nhãn trên giao diện. Cùng tập giá trị, cùng tên |
-| Bước chuyển trạng thái | Mỗi mũi tên trong sơ đồ trạng thái → một endpoint hoặc job thực hiện → điều kiện chặn `409` cho bước không hợp lệ → nút chỉ hiện khi bước đó hợp lệ |
-| Quyền | Ô trong `rbac-matrix.md` → quyền của endpoint, có kiểm tra sở hữu nếu cần → Guard của trang |
-| Thông báo | Loại thông báo trong `enum.md` → nơi tạo ra (endpoint hoặc job) → model lưu thông báo → nơi hiển thị |
-| Thời hạn | Mỗi "N ngày", "hết hạn" trong BR → giá trị đã chốt hoặc nằm trong "Chưa chốt" → job → cấu hình hoặc biến môi trường |
-| Ràng buộc sản phẩm | Mỗi dòng "Ràng buộc sản phẩm" trong `PRODUCT.md` → cơ chế thực thi cụ thể ở API, CSDL hoặc kiến trúc. Ràng buộc chỉ có trên giấy thì đánh dấu |
-| Công nghệ | Mỗi công nghệ nhắc trong kiến trúc, deployment, spec trang → có trong `STACK.md` |
+| Enums | `enum.md` -> DB schema type -> API values -> UI labels (exact value set and naming) |
+| State transitions | State diagram arrow -> endpoint/job -> `409` guard for invalid transitions -> conditional UI controls |
+| Permissions | `rbac-matrix.md` cell -> endpoint auth/ownership check -> frontend route guard |
+| Notifications | Notification type in `enum.md` -> producer (endpoint/job) -> persistence model -> UI display |
+| Deadlines | Every "N days" / expiry rule in `BR-*` -> locked value or Open Question -> background job -> config/env var |
+| Product constraints | Every constraint in `PRODUCT.md` -> concrete enforcement in API, DB, or architecture |
+| Technologies | Every tool referenced in architecture, deployment, or screen specs -> approved in `STACK.md` |
 
-## Cách báo cáo
+## Reporting Format
 
-Chỉ liệt kê chuỗi bị đứt. Mỗi dòng một chuỗi, ô thiếu ghi `—`, ô có vấn đề ghi ngắn vấn đề:
+List **broken chains only** (use `—` for missing links):
 
-| BR | Story | Endpoint hoặc job | Model, trường | Trang | Vấn đề |
+| BR | Story | Endpoint / Job | Model & Columns | Screen | Issue |
 | --- | --- | --- | --- | --- | --- |
 
-Chuỗi đứt ở mắt xích đầu tiên thuộc giai đoạn chưa có nội dung thì không tính là lỗi, chỉ ghi chú "chưa tới giai đoạn".
+If a chain stops at a stage not yet authored, do not count it as a defect — note "stage not reached yet".

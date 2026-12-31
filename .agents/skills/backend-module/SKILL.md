@@ -1,64 +1,61 @@
 ---
 name: backend-module
-description: Tạo một module backend mới theo đúng kiến trúc đã chốt, đi theo thứ tự viết đặc tả API trước, người dùng duyệt, rồi mới tạo code các tầng, gắn route, tạo file API phía frontend và kiểm tra. Dùng khi người dùng gõ /backend-module hoặc muốn thêm một module, một nhóm endpoint mới.
-argument-hint: "<tên module>"
+description: Create a new backend module following the approved system architecture in strict order — write API specification first, get user approval, then generate layered code, wire routes, add frontend API bindings, and verify. Use when the user runs /backend-module or wants to add a new module or endpoint group.
+argument-hint: "<module-name>"
 ---
 
-# New module: thêm một module theo đúng kiến trúc
+# Backend Module — Architecture-First Implementation
 
-Thứ tự bắt buộc: **đặc tả → duyệt → code → kiểm tra → cập nhật tài liệu**. Không viết code trước khi đặc tả được duyệt.
+> **Output language:** Write all specs, code comments, and responses in **English by default**, unless the user explicitly asks for Vietnamese.
 
-## Bước 0: Kiểm tra đầu vào
+Mandatory sequence: **API spec -> user approval -> implementation -> verification -> doc sync**. Never write backend code before the specification is approved.
 
-1. Đọc `STACK.md`, `docs/architecture/system-architecture.md`, `docs/api-spec/api-conventions.md`, `docs/business/business-rules.md`, `docs/business/enum.md`, `docs/architecture/rbac-matrix.md`.
-2. Dừng và báo người dùng nếu:
-   - `STACK.md` hoặc `system-architecture.md` chưa `approved`.
-   - Module chưa có trong `system-architecture.md` mục 3. Đề nghị bổ sung vào kiến trúc trước, không tự thêm.
-   - Module cần bảng chưa có trong schema. Người được phép sửa schema ghi ở `docs/database/database-design.md` mục 2. Không tự sửa schema, không chạy migration.
-3. Nếu `graphify-out/graph.json` tồn tại, dùng `graphify query` để tìm một module có sẵn gần giống làm mẫu, rồi đọc đúng các file của module mẫu đó.
+## Step 0: Pre-Flight Checks
 
-## Bước 1: Viết đặc tả trong `docs/api-spec/api-spec.md`
+1. Read `STACK.md`, `docs/architecture/system-architecture.md`, `docs/api-spec/api-conventions.md`, `docs/business/business-rules.md`, `docs/business/enum.md`, and `docs/architecture/rbac-matrix.md`.
+2. Stop and report to the user if:
+   - `STACK.md` or `docs/architecture/system-architecture.md` is not yet `approved`.
+   - The module is missing from `docs/architecture/system-architecture.md`. Propose adding it to the architecture first rather than inventing it ad hoc.
+   - The module requires database tables not yet in the schema. Check schema ownership in `docs/database/database-design.md`; do not run ad-hoc schema changes without approval.
+3. If CodeGraph (`.codegraph/`) or Graphify is indexed, query an existing sibling module to mirror established project conventions.
 
-1. Viết mục của module theo mẫu trong file: bảng tóm tắt, rồi chi tiết từng endpoint gồm quyền, quy tắc BR, body, query, response, lỗi.
-2. Endpoint suy ra từ user story và quy tắc BR. Quy tắc còn "Chưa chốt" thì hỏi, không tự quyết.
-3. Đưa đặc tả cho người dùng duyệt. **Chỉ sang Bước 2 khi người dùng đồng ý.**
+## Step 1: Write Specification in `docs/api-spec/api-spec.md`
 
-## Bước 2: Tạo code backend (`BE_RendVyn/`)
+1. Add the module section following the document template: summary endpoint table, then per-endpoint details covering auth/RBAC, related `BR-*` rules, request body/query, response payload, and error codes.
+2. Derive endpoints strictly from user stories and business rules. If a rule is still marked unresolved/open, ask the user instead of guessing.
+3. Present the spec for user review. **Proceed to Step 2 only after explicit user approval.**
 
-Theo phân tầng **Pragmatic Clean Architecture + CQRS (`@nestjs/cqrs`)** trong `system-architecture.md` mục 2 và `.agents/rules/backend.md`:
+## Step 2: Implement Backend Layers
 
-| Thứ tự | File trong `BE_RendVyn/src/modules/<module>/` | Nội dung |
-| --- | --- | --- |
-| 1 | `domain/<module>.constants.ts`, `<module>.errors.ts`, `*.repository.interface.ts` | Hằng số, mã lỗi `DomainError`, port thuần TS (không import `@prisma/*` hay `@nestjs/*`) |
-| 2 | `infrastructure/prisma-*.repository.ts`, adapters | Truy vấn Prisma (`select` tường minh, tránh N+1, hỗ trợ `TransactionContext`) |
-| 3 | `application/commands/`, `queries/`, `events/` | Tách ghi (`CommandHandler` bọc `IUnitOfWork`) và đọc (`QueryHandler`); việc phụ qua `EventBus` sau khi commit |
-| 4 | `presentation/dto/*.dto.ts`, `*.controller.ts` | Validate bằng `class-validator`, Swagger, gắn `JwtAuthGuard`/`RolesGuard`/`@Roles()`, gọi `CommandBus`/`QueryBus` |
-| 5 | `<module>.module.ts` & `src/app.module.ts` | Đăng ký handler/provider và gắn `<Module>Module` vào `AppModule` (thêm đúng dòng import/module) |
+Follow the approved layering in `docs/architecture/system-architecture.md` and `.agents/rules/` (e.g., `domain` -> `repositories` -> `services` -> `routes/handlers` or `domain` -> `infrastructure` -> `application` -> `presentation`):
 
-- Bám đúng cách viết của module mẫu tìm được ở Bước 0. Dùng tiện ích có sẵn (`DomainError`, `IUnitOfWork`, `JwtAuthGuard`, `RolesGuard`, `UuidParamPipe`, `@ResponseMessage()`).
-- Không thêm thư viện ngoài `STACK.md` mục "Thư viện được phép".
-- Comment viết tiếng Việt có dấu, chỉ khi giải thích lý do không hiển nhiên.
+1. **Domain / Types:** Constants, domain errors, entities, and repository/service ports (zero framework or DB driver coupling).
+2. **Data / Repository Layer:** Parameterized queries, explicit column selection, transaction support, and N+1 prevention.
+3. **Service / Application Layer:** Business rule enforcement, ownership/RBAC checks, atomic transactions, and audit logging where required.
+4. **Transport / Route Layer:** Request validation, auth/RBAC middleware, standardized response envelope, and route registration in the main router/module.
 
-## Bước 3: Tạo file API phía frontend (`FE_RendVyn/`)
+- Match conventions from the reference module found in Step 0.
+- Do not introduce packages outside `STACK.md`.
+- Keep comments brief and explain *why*, not *what*.
 
-Chỉ khi người dùng muốn làm luôn phần FE hoặc nhiệm vụ gồm cả FE:
+## Step 3: Frontend API Client (Only If Requested)
 
-- Tạo `FE_RendVyn/src/api/<module>Api.ts` export object `<module>Api`, mỗi endpoint một hàm gọi qua `axiosClient`.
-- Thêm hằng số trạng thái/lỗi mới vào `FE_RendVyn/src/constants/` và `src/lib/api-error.ts` cho khớp `enum.md` và BE.
-- Không tạo trang. Trang mới dùng `/screen-spec` ở giai đoạn 5.
+If the task includes frontend integration:
+- Create/update the typed API client and DTOs for the new module matching `docs/api-spec/api-spec.md` and `docs/business/enum.md`.
+- Update shared error/status mappings.
+- Do not build full UI pages here; use `/screen-spec` for page design and implementation.
 
-## Bước 4: Kiểm tra
+## Step 4: Verification
 
-- Chạy lệnh kiểm tra ghi trong `STACK.md` hoặc `.agents/rules/testing.md`: lint, build, test liên quan.
-- Bật server được thì gọi thử từng endpoint, gồm cả trường hợp bị chặn: chưa đăng nhập, sai quyền, sai trạng thái.
-- Báo trung thực đã chạy gì, kết quả gì. Không chạy được thì nói rõ lý do.
+- Run the real lint, type-check, build, and relevant unit/integration tests defined in `STACK.md`.
+- When a local server can run, exercise each endpoint including rejected paths (unauthenticated, forbidden role, invalid state).
+- Report honestly what ran and what passed or could not run.
 
-## Bước 5: Cập nhật tài liệu
+## Step 5: Sync Documentation
 
-- `api-spec.md`: sửa lại nếu code thực tế khác đặc tả đã duyệt, và báo người dùng chỗ khác.
-- `enum.md`: thêm giá trị mới nếu có.
-- Chạy `graphify update .` nếu có graphify.
+- Update `docs/api-spec/api-spec.md` if implementation details diverged from the approved draft, and call out any delta explicitly.
+- Add any new enum values to `docs/business/enum.md`.
 
-## Kết thúc
+## Completion
 
-Báo: danh sách file đã tạo hoặc sửa, endpoint đã có, đã kiểm tra những gì, việc còn lại. Gợi ý commit message tiếng Anh theo Conventional Commits, không tự commit.
+Report: created/modified files, implemented endpoints, verification results, and remaining items. Suggest an English Conventional Commit message; never auto-commit.

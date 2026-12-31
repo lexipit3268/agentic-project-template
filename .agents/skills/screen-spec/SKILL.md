@@ -1,64 +1,62 @@
 ---
 name: screen-spec
-description: Viết spec cho một trang frontend vào docs/ui-ux/pages/, người dùng duyệt, rồi dựng trang theo spec và kiểm tra bằng e2e-browser ở nhiều kích thước màn hình. Dùng khi người dùng gõ /screen-spec, muốn làm một trang mới, hoặc muốn làm lại một trang theo spec.
-argument-hint: "<tên trang hoặc đường dẫn>"
+description: Write a frontend page specification in docs/ui-ux/pages/, obtain user approval, then build the screen to spec and verify responsiveness with e2e-browser across multiple viewports. Use when the user runs /screen-spec, wants to build a new page, or wants to rebuild an existing screen from spec.
+argument-hint: "<page-name or route>"
 ---
 
-# Page spec: spec trước, dựng sau
+# Screen Spec — Specify First, Build Second
 
-Thứ tự bắt buộc: **spec → duyệt → dựng → kiểm tra bằng trình duyệt → cập nhật tài liệu**. Không viết code trang trước khi spec được duyệt.
+> **Output language:** Write all page specs, reports, and responses in **English by default**, unless the user explicitly asks for Vietnamese.
 
-## Bước 0: Kiểm tra đầu vào
+Mandatory order: **spec -> approval -> implementation -> browser verification -> doc sync**. Never write screen code before the spec is approved.
 
-1. Đọc `docs/ui-ux/page-map.md`, `DESIGN.md`, `docs/api-spec/api-spec.md`, `docs/requirements/user-stories.md`, `docs/architecture/rbac-matrix.md`.
-2. Trang chưa có trong `page-map.md` thì đề nghị thêm vào trước, hỏi người dùng vùng, đường dẫn, guard.
-3. `DESIGN.md` còn `draft` hoặc thiếu phần cần dùng thì báo, đề nghị chạy `/design-system` trước.
-4. Spec đã có trong `docs/ui-ux/pages/` thì đọc lại. Đã `approved` thì sang Bước 3.
+## Step 0: Check Inputs
 
-## Bước 1: Viết spec
+1. Read `docs/ui-ux/page-map.md`, `DESIGN.md`, `docs/api-spec/api-spec.md`, `docs/requirements/user-stories.md`, and `docs/architecture/rbac-matrix.md`.
+2. If the screen is missing from `docs/ui-ux/page-map.md`, propose adding it first (ask for area, route path, and auth guard).
+3. If `DESIGN.md` is still `draft` or missing required tokens, report it and suggest running `/design-system` first.
+4. If a spec already exists in `docs/ui-ux/pages/`, read it. If already `approved`, jump to Step 3.
 
-1. Copy `docs/ui-ux/pages/_page-spec-template.md` thành `docs/ui-ux/pages/<ten-trang>.md`.
-2. Điền từ nguồn có thật:
-   - Thành phần và hành động suy ra từ story liên quan.
-   - API chỉ lấy endpoint đã có trong `api-spec.md`. Thiếu endpoint thì ghi rõ và báo, không tự đặt URL.
-   - Quyền của từng nút lấy từ `rbac-matrix.md`.
-   - Tiêu chí nghiệm thu lấy từ kịch bản Gherkin.
-3. Những gì cần người dùng quyết thì **hỏi, không tự chọn**: icon cho từng nút, có hiệu ứng nào, bố cục khi có nhiều phương án, nội dung trạng thái rỗng. Tối đa 4 câu một lượt.
-4. Cập nhật cột Spec trong `page-map.md` thành `draft` kèm link.
+## Step 1: Write the Page Spec
 
-## Bước 2: Duyệt
+1. Copy `docs/ui-ux/pages/_page-spec-template.md` to `docs/ui-ux/pages/<screen-name>.md`.
+2. Populate strictly from approved sources:
+   - UI sections and actions from related user stories.
+   - API endpoints only from `docs/api-spec/api-spec.md` (if an endpoint is missing, flag it explicitly — never invent URLs).
+   - Per-action permissions from `docs/architecture/rbac-matrix.md`.
+   - Acceptance criteria from Gherkin scenarios.
+3. Ask the user for open UX decisions instead of guessing (max 4 questions per turn): button icons, motion presets, layout variants, and empty-state copy.
+4. Update the Spec column in `docs/ui-ux/page-map.md` to `draft` with a link.
 
-Tóm tắt spec trong 5 đến 10 dòng, hỏi người dùng duyệt. Người dùng tự đổi `status: approved`, hoặc nói rõ đồng ý thì bạn đổi giúp. **Chỉ sang Bước 3 khi spec đã được duyệt.**
+## Step 2: Approval
 
-## Bước 3: Dựng trang
+Summarize the spec in 5–10 lines and request approval. **Proceed to Step 3 only after the user approves** (and switches or authorizes switching `status: approved`).
 
-Theo `.agents/rules/frontend.md` và `.agents/rules/design.md`:
+## Step 3: Build the Screen
 
-- Dùng component có sẵn trước. Cần component mới dùng chung thì báo trước khi tạo.
-- Thêm đúng một dòng route và một hằng số route.
-- Gọi API qua `src/api/`. Hàm API chưa có thì thêm vào file API của module.
-- Đủ trạng thái đang tải, rỗng, lỗi, không đủ quyền như spec.
-- Chỉ dùng token, icon, preset có trong `DESIGN.md` và spec.
+Follow `.agents/rules/` frontend and design rules:
+- Reuse existing design-system components first; announce before creating new shared components.
+- Register the route cleanly using project routing conventions.
+- Call APIs only through the typed API client layer; add missing client methods if needed.
+- Implement all states defined in the spec: loading, empty, error, and unauthorized.
+- Use only tokens, icons, and motion presets approved in `DESIGN.md`.
 
-## Bước 4: Kiểm tra
+## Step 4: Browser & Build Verification
 
-1. Chạy `pnpm run lint` và `pnpm run build` trong thư mục FE.
-2. Nếu dev server chạy được, kiểm tra bằng skill `e2e-browser`:
-   - `e2e-browser open <url>` rồi `e2e-browser snapshot` để đọc cấu trúc trang.
-   - `e2e-browser resize 320 800`: không có thanh cuộn ngang.
-   - `e2e-browser resize 375 812`, `resize 768 1024`, `resize 1280 800`: chụp snapshot mỗi kích thước, đối chiếu mục Responsive của spec.
-   - Đi qua từng tiêu chí nghiệm thu: bấm nút, điền form, xem thông báo.
-   - `e2e-browser console`: không có lỗi.
-   - `e2e-browser close` khi xong.
-3. Chạy bảng kiểm tra trong `.agents/rules/design.md`.
-4. Không chạy được bước nào thì báo rõ lý do, không giả kết quả.
+1. Run frontend lint and production build (`pnpm run lint`, `pnpm run build`).
+2. When a dev server is running, verify via `e2e-browser`:
+   - `open <url>` and inspect DOM structure (`snapshot`).
+   - Resize to `320x800` (verify zero horizontal overflow) and capture snapshots at `375x812`, `768x1024`, `1280x800`.
+   - Walk through each acceptance criterion (clicks, form submission, feedback states).
+   - Check browser console for zero runtime errors, then close cleanly.
+3. If any check cannot run, state the exact reason — never fabricate results.
 
-## Bước 5: Cập nhật tài liệu
+## Step 5: Sync Documentation
 
-- Code khác spec đã duyệt thì sửa spec cho khớp và báo người dùng chỗ khác.
-- Cập nhật `page-map.md` nếu đường dẫn hoặc guard đổi.
-- Component dùng chung mới thì thêm vào mục Component của `DESIGN.md`.
+- Update the page spec if implementation diverged and explicitly call out differences.
+- Update `docs/ui-ux/page-map.md` if route or guard changed.
+- Register any newly created shared component in `DESIGN.md`.
 
-## Kết thúc
+## Completion
 
-Báo: file spec, file code đã tạo hoặc sửa, kết quả lint và build, kết quả kiểm tra từng kích thước và từng tiêu chí nghiệm thu, việc còn lại. Gợi ý commit message tiếng Anh, không tự commit.
+Report: spec path, created/modified code files, lint/build results, viewport and acceptance checks, and remaining tasks. Suggest an English Conventional Commit message; never auto-commit.

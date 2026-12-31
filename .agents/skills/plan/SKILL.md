@@ -8,6 +8,8 @@ version: 1.0.0
 
 # Plan Writing
 
+> **Output language:** Write all outputs and responses in **English by default**, unless the user explicitly asks for Vietnamese.
+
 > Source: obra/superpowers
 
 ## Overview

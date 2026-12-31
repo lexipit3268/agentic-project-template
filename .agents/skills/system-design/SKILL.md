@@ -1,75 +1,61 @@
 ---
 name: system-design
-description: Soạn nháp kiến trúc từ các tài liệu nghiệp vụ và STACK.md đã duyệt, gồm danh sách module, phân tầng, luồng chính, sơ đồ quan hệ CSDL, quy ước API và khung api-spec, rồi đưa người dùng duyệt từng phần. Dùng khi người dùng gõ /system-design, muốn thiết kế kiến trúc, chia module, vẽ ERD, hoặc làm tiếp giai đoạn 3.
-argument-hint: "[phần muốn làm: module, luong, erd, api, nfr]"
+description: Draft system architecture from approved business docs and STACK.md, including module boundaries, layering, core sequence flows, database ERD, API conventions, and api-spec skeleton, reviewing each section with the user. Use when the user runs /system-design or wants to design modules, ERD, or API structure.
+argument-hint: "[section: modules, flows, erd, api, nfr]"
 ---
 
-# Architecture: thiết kế kiến trúc
+# System Design — Architecture, ERD & API Blueprint
 
-Khác với `/product-spec` và `/tech-stack`, ở giai đoạn này phần lớn nội dung **suy ra được** từ những gì đã chốt. Bạn soạn nháp, người dùng duyệt. Nhưng mọi thứ bạn viết phải truy được về một nguồn: quy tắc BR, enum, vai trò, user story hoặc dòng trong `STACK.md`.
+> **Output language:** Write all architecture documents, diagrams, and responses in **English by default**, unless the user explicitly asks for Vietnamese.
 
-## Nguyên tắc
+Unlike `/product-spec` and `/tech-stack`, most architecture content is **derived directly** from already-approved business rules, enums, roles, user stories, and `STACK.md`. Draft section by section and trace every decision back to its source.
 
-- **Không thêm nghiệp vụ.** Thấy thiếu quy tắc để thiết kế tiếp, ví dụ chưa rõ hủy đơn có hoàn tiền không, thì hỏi người dùng và ghi vào "Chưa chốt" của `business-rules.md`. Không tự quyết trong tài liệu kiến trúc.
-- **Không thêm công nghệ.** Chỉ dùng thứ có trong `STACK.md`. Cần thêm thì đề xuất ADR mới qua `/adr`.
-- **Soạn từng phần, duyệt từng phần.** Mỗi phần soạn xong thì tóm tắt và hỏi người dùng trước khi sang phần sau.
-- **Đơn giản trước.** Quy mô đồ án thì không đề xuất microservices, message queue, CQRS, event sourcing trừ khi nghiệp vụ thật sự cần và người dùng đồng ý.
-- **Giữ `status: draft`.** Chỉ người dùng được duyệt.
-- Viết tiếng Việt có dấu.
+## Principles
 
-## Bước 0: Kiểm tra đầu vào
+- **Do not invent business rules.** If a missing rule blocks design (e.g., refund policy on cancellation), ask the user and record it in `docs/business/business-rules.md` under Open Questions.
+- **Do not add unapproved tech.** Use only tools in `STACK.md`; propose new technologies via `/adr`.
+- **Draft and review incrementally.** Summarize each section and confirm before moving to the next.
+- **Prefer simplicity.** Avoid microservices, message queues, CQRS, or event sourcing unless the domain genuinely requires them and the user agrees.
+- **Keep `status: draft`.** Only the user promotes documents to `approved`.
 
-Đọc `PRODUCT.md`, `docs/business/business-rules.md`, `docs/business/enum.md`, `docs/architecture/rbac-matrix.md`, `docs/requirements/user-stories.md`, `STACK.md`.
+## Step 0: Check Inputs
 
-- File nào còn `status: draft` thì báo người dùng. Người dùng vẫn muốn làm tiếp thì ghi chú vào "Chưa chốt" của `system-architecture.md` là kiến trúc dựa trên tài liệu chưa duyệt.
-- `STACK.md` còn trống thì dừng, đề nghị chạy `/tech-stack` trước.
-- Có tham số thì nhảy tới phần tương ứng.
+Read `PRODUCT.md`, `docs/business/business-rules.md`, `docs/business/enum.md`, `docs/architecture/rbac-matrix.md`, `docs/requirements/user-stories.md`, and `STACK.md`.
+- Warn if any upstream document is still `draft`.
+- Stop if `STACK.md` is empty and recommend `/tech-stack` first.
+- Jump directly to the requested section if an argument is provided.
 
-## Các phần
+## Sections
 
-### Phần 1: Danh sách module → `system-architecture.md` mục 3
+### 1. Module Breakdown -> `docs/architecture/system-architecture.md`
+- Group entities (`enum.md`) and `BR-*` rules into cohesive modules, each owning its tables and rules.
+- Record responsibility, owned tables, outgoing module calls, and related `BR-*` IDs.
+- Verify every P0 user story maps to at least one module, zero circular dependencies exist, and utility modules (notifications, uploads, AI) are callees rather than callers.
 
-1. Gom thực thể trong `enum.md` và nhóm quy tắc trong `business-rules.md` thành module. Một module sở hữu một nhóm bảng và một nhóm quy tắc.
-2. Mỗi module ghi: trách nhiệm, bảng sở hữu, module khác nó gọi, mã BR liên quan.
-3. Kiểm tra: mỗi user story P0 rơi vào ít nhất một module; không có phụ thuộc vòng; module thông báo, upload, AI là module phụ trợ được gọi chứ không gọi ngược.
+### 2. Layering & Technical Rules
+- Align backend layering with `STACK.md`.
+- Align auth/RBAC with `STACK.md` and `docs/architecture/rbac-matrix.md`.
+- Define explicit failure fallbacks for every external integration and mark multi-table writes requiring atomic transactions.
 
-### Phần 2: Phân tầng và quy tắc kỹ thuật → mục 2, 5, 6, 7, 8
+### 3. Core Flows
+- Draw the top-level container diagram.
+- Propose 2–5 critical flows (payments, multi-step approvals, external APIs, transactions) for user selection, then draw one `sequenceDiagram` per flow.
 
-- Lấy phân tầng từ `STACK.md` mục "Hệ quả cho các giai đoạn sau" hoặc từ preset trong `docs/techs/presets/`.
-- Xác thực và phân quyền lấy từ lựa chọn xác thực trong `STACK.md` và `rbac-matrix.md`.
-- Tích hợp ngoài: mỗi dịch vụ ghi phương án khi lỗi. Dịch vụ chưa có phương án khi lỗi thì hỏi.
-- Thao tác ghi nhiều bảng trong `business-rules.md` thì đánh dấu phải bọc transaction.
+### 4. Database Design -> `docs/database/database-design.md`
+- Confirm migration ownership, DB isolation, and primary key strategy (`UUID` vs integer).
+- Draw an `erDiagram` and write a data dictionary per table with status fields strictly matching `docs/business/enum.md`.
+- Do not write raw migration SQL or ORM schema files during architecture drafting.
 
-### Phần 3: Luồng chính → mục 4 và mục 1
+### 5. API Contract -> `docs/api-spec/`
+- Align `api-conventions.md` with `STACK.md`.
+- Populate `api-spec.md` with a module index and endpoint summary tables derived from user stories (full request/response/error details are completed per module via `/backend-module`).
 
-- Vẽ sơ đồ container ở mục 1.
-- Chọn 2 đến 5 luồng quan trọng nhất: có tiền, có duyệt nhiều bước, có dịch vụ ngoài, có transaction. Mỗi luồng một `sequenceDiagram`.
-- Đưa danh sách luồng cho người dùng chọn trước khi vẽ.
+### 6. Non-Functional Requirements -> `docs/architecture/non-functional-requirements.md`
+Ask the user for quantitative targets per category; leave unconfirmed targets in Open Questions rather than inventing numbers.
 
-### Phần 4: CSDL → `docs/database/database-design.md`
+## Completion
 
-1. Hỏi người dùng các điểm còn trống ở mục 2: ai được chạy migration, DB dùng chung hay riêng. Hỏi thêm kiểu khóa chính nếu chưa chốt.
-2. Vẽ `erDiagram` từ thực thể và quan hệ suy ra từ quy tắc.
-3. Viết từ điển dữ liệu cho từng model. Trường trạng thái dùng đúng enum trong `enum.md`.
-4. Không viết `schema.prisma` hay file SQL. Schema thật được viết khi có code, bởi người được phép.
-
-### Phần 5: API → `docs/api-spec/`
-
-1. Rà `api-conventions.md` với `STACK.md`. Chỗ nào lệch thì đưa người dùng chọn.
-2. Trong `api-spec.md`: tạo mục lục và một mục cho mỗi module, mỗi mục có bảng tóm tắt endpoint suy ra từ user story. Chưa cần viết chi tiết body và lỗi; `/backend-module` sẽ viết chi tiết khi làm từng module.
-
-### Phần 6: Yêu cầu phi chức năng → `non-functional-requirements.md`
-
-Hỏi người dùng mục tiêu cho từng nhóm. Người dùng chưa có con số thì để trong "Chưa chốt", không tự đặt.
-
-## Kết thúc
-
-1. Kiểm tra chéo:
-   - Module ở mục 3 khớp mục lục `api-spec.md`.
-   - Bảng trong từ điển dữ liệu đều có module sở hữu.
-   - Trạng thái trong ERD và từ điển khớp `enum.md`.
-   - Quyền trong bảng endpoint khớp `rbac-matrix.md`.
-2. Báo cáo ngắn: số module, số luồng đã vẽ, số model, số endpoint đã liệt kê, toàn bộ mục "Chưa chốt" phát sinh.
-3. Gợi ý người dùng chạy `/spec-review architecture` để phản biện kiến trúc và truy vết từ quy tắc nghiệp vụ tới endpoint, bảng dữ liệu trước khi duyệt.
-4. Nhắc người dùng đọc lại và tự duyệt `system-architecture.md`, `database-design.md`, `api-conventions.md`, `api-spec.md`, `non-functional-requirements.md`.
-5. Bước tiếp theo là giai đoạn 4, hệ thống agent. Xem `KIT.md`.
+1. Cross-check: modules match `api-spec.md`, every table has an owning module, enums match `enum.md`, endpoint roles match `rbac-matrix.md`.
+2. Summarize counts (modules, flows, models, endpoints) and all Open Questions.
+3. Recommend `/spec-review architecture` before approval.
+4. Remind the user to review and manually approve the architecture documents.

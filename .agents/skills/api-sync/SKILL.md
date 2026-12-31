@@ -9,6 +9,8 @@ version: 1.0.0
 
 # api-sync — End-to-End API Contract Synchronization
 
+> **Output language:** Write all outputs and responses in **English by default**, unless the user explicitly asks for Vietnamese.
+
 > Code with zero assumptions: every endpoint change must be synchronized across the entire stack—from Backend validators down to UI loading, empty, and error states.
 
 ## Overview
@@ -51,7 +53,7 @@ This skill establishes a strict 6-layer verification protocol whenever an API is
 
 ## The 6-Layer Verification Protocol
 
-### Layer 1: Backend Contract & Validation Truth (`BE_RendVyn/`)
+### Layer 1: Backend Contract & Validation Truth (`backend/`)
 Inspect the Backend source of truth (`docs/api-spec/modules/` and controller/DTOs):
 1. **Endpoint & Route**: Verify HTTP verb (`@Get`, `@Post`, `@Put`, `@Patch`, `@Delete`) and exact route template (e.g., `/api/users/me/addresses/:id`).
 2. **Command / Query & Response Envelope**: Inspect property names, types, and wrappers (`{ success, message, data }`, `{ items, pagination }`).
@@ -59,22 +61,22 @@ Inspect the Backend source of truth (`docs/api-spec/modules/` and controller/DTO
    - Check every `@IsString()`, `@IsEmail()`, `@IsUUID()`, `@IsEnum()`, `@MinLength()`, `@MaxLength()`, `@Matches()`, `@IsOptional()`, `@ValidateIf()`.
    - **Crucial Rule**: Note whether fields accept `null` or are omitted when optional, and verify exact `errorCode` values in `<module>.constants.ts`.
 
-### Layer 2: Frontend Type & DTO Synchronization (`FE_RendVyn/src/api/types.ts` & `<module>Api.ts`)
+### Layer 2: Frontend Type & DTO Synchronization (`frontend/src/api/types.ts` & `<module>Api.ts`)
 Map Backend structures into TypeScript:
 1. **Property Names**: Match JSON camelCase 1-to-1. Never guess property names.
 2. **Nullability & Optionality**:
    - If Backend returns `string | null`, TypeScript must be `string | null` (optional request fields use `field?: ...`).
-3. **Enums & Unions**: Match enum string representations strictly with `docs/business/enum.md` and `FE_RendVyn/src/constants/`.
+3. **Enums & Unions**: Match enum string representations strictly with `docs/business/enum.md` and `frontend/src/constants/`.
 
-### Layer 3: API Service Layer (`FE_RendVyn/src/api/<module>Api.ts`)
+### Layer 3: API Service Layer (`frontend/src/api/<module>Api.ts`)
 Implement the `axiosClient` call:
 1. Match the exact URL path (relative to `/api` via `axiosClient`), interpolating path variables cleanly.
 2. Pass query parameters as an explicit `params` object (e.g., `{ page, limit, search }`).
 3. Pass payload matching the Request DTO type.
 4. Type unwrapped response cleanly using `ApiResponse<T>`.
 
-### Layer 4: React Query Hooks (`FE_RendVyn/src/hooks/` & `src/constants/query-keys.ts`)
-1. **Query Keys**: Reuse centralized keys in `FE_RendVyn/src/constants/query-keys.ts`:
+### Layer 4: React Query Hooks (`frontend/src/hooks/` & `src/constants/query-keys.ts`)
+1. **Query Keys**: Reuse centralized keys in `frontend/src/constants/query-keys.ts`:
    ```ts
    queryKey: ['users', 'list', { role, status, page }]
    queryKey: ['products', 'detail', slug]
@@ -86,10 +88,10 @@ Implement the `axiosClient` call:
 
 ### Layer 5: Error Mapping & Validation Synchronization
 1. **Sync Client `zod` Validation with Backend `class-validator`**:
-   - Match lengths, regex, and conditional required rules exactly in `FE_RendVyn/src/lib/*-schemas.ts`.
+   - Match lengths, regex, and conditional required rules exactly in `frontend/src/lib/*-schemas.ts`.
    - If Backend requires a field, reflect it clearly in the UI label and validation message.
 2. **Error Message Extraction**:
-   - Use standard helpers from `FE_RendVyn/src/lib/api-error.ts`: `getErrorMessage()`, `getErrorCode()`, `getErrorStatus()`, and `ERROR_CODE`.
+   - Use standard helpers from `frontend/src/lib/api-error.ts`: `getErrorMessage()`, `getErrorCode()`, `getErrorStatus()`, and `ERROR_CODE`.
    - Handle `errors: [{ field, message }]` from NestJS `ValidationPipe` when needed.
 
 ### Layer 6: Complete UI State Coverage (The 4 Data States)

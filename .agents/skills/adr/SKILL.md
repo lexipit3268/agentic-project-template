@@ -1,25 +1,27 @@
 ---
 name: adr
-description: Viết một ADR mới trong docs/dev-logs/adr/ cho một quyết định kỹ thuật, hoặc viết ADR thay thế một ADR đã chốt. Dùng khi người dùng gõ /adr, nói muốn ghi lại một quyết định, muốn đổi một công nghệ hay cách làm đã chốt, hoặc khi một agent cần đổi thứ đã có ADR accepted.
-argument-hint: "[quyết định cần ghi, hoặc số ADR muốn thay thế]"
+description: Write a new Architecture Decision Record (ADR) in docs/dev-logs/adr/ for a technical decision, or write an ADR superseding an accepted one. Use when the user runs /adr, wants to record a decision, change an approved technology or approach, or when an agent needs to alter an accepted ADR.
+argument-hint: "[decision to record, or ADR number to supersede]"
 ---
 
-# ADR: ghi một quyết định kỹ thuật
+# ADR — Record a Technical Decision
 
-## Khi nào cần ADR
+> **Output language:** Write all ADR content and responses in **English by default**, unless the user explicitly asks for Vietnamese.
 
-Cần khi quyết định khó đổi về sau hoặc ảnh hưởng nhiều module: ngôn ngữ, framework, ORM, cách xác thực, nơi deploy, cách lưu file, đổi phân tầng, đổi quy ước API hay CSDL.
+## When an ADR Is Needed
 
-Không cần khi chỉ là chi tiết trong một module, ví dụ đặt tên biến hay chọn cách viết một hàm. Gặp trường hợp này thì nói với người dùng là không cần ADR.
+Write an ADR when a decision is hard to reverse or impacts multiple modules: programming language, framework, ORM, authentication strategy, deployment target, file storage, layering changes, or API/database conventions.
 
-## Các bước
+Do not write an ADR for local implementation details inside a single module (such as variable naming or helper structure). If asked for one, tell the user an ADR is unnecessary.
 
-1. **Hiểu quyết định.** Hỏi ngắn những gì còn thiếu: vấn đề là gì, đã cân nhắc những phương án nào, chọn cái nào, vì sao. Tối đa 4 câu một lượt. Không tự điền lý do người dùng chưa nói.
-2. **Kiểm tra ADR cũ.** Đọc các file trong `docs/dev-logs/adr/`. Quyết định này đổi một ADR `accepted` thì đây là ADR thay thế: ghi số ADR cũ vào `supersedes`.
-3. **Tạo file.** Copy `docs/dev-logs/adr/adr-template.md` thành `NNNN-<ten-ngan>.md`, số tiếp theo số lớn nhất đang có, tên ngắn không dấu nối bằng gạch ngang. Điền đủ các mục, xóa comment hướng dẫn. Để `status: proposed`.
-4. **Không sửa ADR cũ.** Chỉ được đổi `status` của ADR cũ thành `superseded` khi người dùng đã duyệt ADR mới.
-5. **Liệt kê việc phải làm theo** ở mục Hệ quả: cập nhật `STACK.md`, tài liệu kiến trúc, rule nào trong `.agents/rules/`. Không tự làm các việc này trong lượt viết ADR, trừ khi người dùng yêu cầu.
+## Steps
 
-## Kết thúc
+1. **Understand the decision.** Ask briefly for missing context: what the problem is, which options were considered, which option is chosen, and why. Maximum 4 questions per turn. Never invent rationale the user did not state.
+2. **Check existing ADRs.** Read files under `docs/dev-logs/adr/`. If this decision changes an `accepted` ADR, mark it as a superseding ADR and record the old ADR number in `supersedes`.
+3. **Create the file.** Copy `docs/dev-logs/adr/adr-template.md` (or use standard ADR sections: Context, Decision, Alternatives, Consequences) into `NNNN-<short-slug>.md` using the next sequential number and lowercase hyphenated slug. Remove template comments and set `status: proposed`.
+4. **Do not modify the old ADR yet.** Only change the old ADR's `status` to `superseded` after the user approves the new ADR.
+5. **List follow-up work** under Consequences: updates needed in `STACK.md`, architecture docs, or `.agents/rules/`. Do not perform those follow-up edits during the ADR turn unless explicitly asked.
 
-Báo: đường dẫn ADR mới, ADR nào bị thay thế nếu có, danh sách việc phải làm theo. Nhắc người dùng đọc lại và tự đổi sang `status: accepted`.
+## Completion
+
+Report: path to the new ADR, which ADR it supersedes (if any), and the follow-up checklist. Remind the user to review and manually change `status: proposed` to `status: accepted`.

@@ -9,6 +9,8 @@ version: 1.0.0
 
 # git-commit — Safe Git Commit Protocol
 
+> **Output language:** Write all outputs and responses in **English by default**, unless the user explicitly asks for Vietnamese.
+
 > Commit with intention and explicit user approval; never push without a direct command.
 
 ## Overview

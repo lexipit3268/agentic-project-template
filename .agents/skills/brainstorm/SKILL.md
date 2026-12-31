@@ -8,6 +8,8 @@ version: 1.0.0
 
 # Brainstorming & Communication Protocol
 
+> **Output language:** Write all outputs and responses in **English by default**, unless the user explicitly asks for Vietnamese.
+
 > **MANDATORY:** Use for complex/vague requests, new features, updates.
 
 ---

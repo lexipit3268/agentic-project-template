@@ -1,59 +1,54 @@
 ---
 name: design-system
-description: Phỏng vấn người dùng để chốt bản sắc giao diện, bảng màu, font, bo góc, bóng, chuyển động, rồi điền DESIGN.md và kiểm tra độ tương phản bằng script. Dùng khi người dùng gõ /design-system, muốn chọn màu, font, phong cách giao diện, hoặc làm tiếp giai đoạn 5.
-argument-hint: "[phần muốn làm: ban-sac, mau, chu, hinh-khoi, chuyen-dong, layout]"
+description: Interview the user to establish visual identity, color palette, typography, radii, elevation, motion, and layout, then populate DESIGN.md and verify WCAG contrast via script. Use when the user runs /design-system or wants to define or refine colors, fonts, or UI styling.
+argument-hint: "[section: identity, colors, typography, shapes, motion, layout]"
 ---
 
-# Design system: chốt ngôn ngữ giao diện
+# Design System — Define Visual & Interaction Language
 
-Bạn là người tư vấn thiết kế. **Đưa phương án có lý do, người dùng chọn, rồi ghi lại.** Không tự chọn màu hay font thay người dùng.
+> **Output language:** Write all design specs, token rationales, and responses in **English by default**, unless the user explicitly asks for Vietnamese.
 
-## Nguyên tắc
+Act as a design consultant: **propose reasoned options, let the user choose, then document the decision.** Never pick brand colors or fonts silently on the user's behalf.
 
-- **Tên token cố định**, đã khai báo sẵn trong frontmatter `DESIGN.md`. Chỉ điền giá trị. Cần token mới thì hỏi.
-- **Mỗi đề xuất có lý do** gắn với `PRODUCT.md`: người dùng là ai, giọng điệu thương hiệu, thiết bị chính.
-- **Tránh dấu hiệu giao diện do AI làm** liệt kê ở mục 13 của `DESIGN.md`. Không đề xuất gradient tím xanh rập khuôn hay font mặc định không lý do.
-- **Màu phải qua kiểm tra tương phản.** Không nói một cặp màu "đạt chuẩn" khi chưa chạy script.
-- Hỏi theo nhóm, mỗi lượt tối đa 4 câu, dùng công cụ hỏi lựa chọn nếu có. Ghi vào file sau mỗi nhóm.
-- Giữ `status: draft`. Chỉ người dùng được duyệt.
+## Principles
 
-## Bước 0: Kiểm tra đầu vào
+- **Respect existing token names** declared in `DESIGN.md` frontmatter. Fill values; ask before introducing new tokens.
+- **Tie every proposal to `PRODUCT.md`:** target users, brand tone, and primary device class.
+- **Reject generic AI UI slop** (cliché purple-blue gradients, unjustified default fonts, nested redundant cards, decorative rainbow glows).
+- **Verify contrast with real tooling.** Never claim a color pair passes WCAG AA without running the contrast script.
+- Ask in focused groups (max 4 questions per turn, using multiple-choice prompts when options are clear) and save to `DESIGN.md` after each group.
+- Keep `status: draft`; only the user switches it to `approved`.
 
-Đọc `PRODUCT.md` mục Users, Brand Commitments, Product Principles, Accessibility, và `STACK.md` mục Frontend. Thiếu Brand Commitments thì hỏi ngắn: tên thương hiệu, 3 tính từ mô tả cảm giác mong muốn, màu muốn có hoặc cấm.
+## Step 0: Check Inputs
 
-## Các nhóm
+Read `PRODUCT.md` (Users, Brand Commitments, Product Principles, Accessibility) and `STACK.md` (Frontend). If brand commitments are missing, ask briefly for the product name, 3 adjectives for the desired feel, and any required or banned colors.
 
-### 1. Bản sắc → mục 1, 2
+## Interview Groups
 
-Đề xuất 2 đến 3 hướng, mỗi hướng: câu ngôi sao dẫn đường, cảm giác, ví dụ sản phẩm có cảm giác tương tự. Người dùng chọn rồi viết 3 đến 4 nguyên tắc và mục Ngôn ngữ thị giác.
+### 1. Visual Identity
+Propose 2–3 distinct directions (north-star statement, tactile feel, and reference products). After selection, document 3–4 design principles and visual language rules.
 
-### 2. Màu → frontmatter `colors`, mục 3
+### 2. Color Palette (`colors` frontmatter)
+1. Ask for primary brand direction, then present 2–3 complete palettes mapped to exact token names with brief rationale.
+2. Write chosen values into `DESIGN.md` and run `node scripts/design/contrast.mjs` (if present).
+3. Adjust any failing text/surface pairs until all text combinations reach `>= 4.5:1` (WCAG AA). Explicitly mark non-text accent tokens (dots, borders, icons).
 
-1. Hỏi màu chính. Đưa 2 đến 3 bảng màu đầy đủ theo đúng tên token, mỗi bảng một dòng lý do.
-2. Người dùng chọn xong thì điền frontmatter và chạy `node scripts/design/contrast.mjs`.
-3. Cặp nào chưa đạt 4.5:1 thì đề xuất chỉnh tông `*-strong` hoặc màu chữ, chạy lại tới khi đạt. Màu chỉ dùng cho chấm, icon, viền thì ghi rõ trong mục 3 là không dùng cho chữ.
-4. Thêm vào danh sách `contrast` mọi cặp chữ trên nền mà giao diện sẽ dùng.
+### 3. Typography (`typography` frontmatter)
+Propose 2–3 typefaces supporting the required character sets, with loading source, base size, and modular scale.
 
-### 3. Chữ → frontmatter `typography`, mục 4
+### 4. Shapes, Elevation & Icons (`rounded`, `shadow`)
+Define border-radius tiers, shadow elevation levels, and icon library aligned with `STACK.md`.
 
-Đề xuất 2 đến 3 font có đủ ký tự tiếng Việt, ghi nguồn tải và lý do. Chốt cỡ chữ cơ bản và thang cỡ cho từng cấp.
+### 5. Motion
+Define motion intensity by area (public, workspace, admin) and named presets (duration, easing, reduced-motion handling) using libraries approved in `STACK.md`.
 
-### 4. Hình khối → frontmatter `rounded`, `shadow`, mục 6, 7, 8
+### 6. Layout
+Define container widths, spacing rhythm, navigation shells, and responsive breakpoints aligned with `docs/ui-ux/page-map.md`.
 
-Bo góc theo bậc, bóng theo mức nổi, bộ icon khớp `STACK.md`. Đưa phương án nhìn mềm hay nhìn sắc để người dùng chọn.
+## Completion
 
-### 5. Chuyển động → mục 10
-
-Hỏi mức chuyển động mong muốn theo vùng: trang công khai, khu người dùng, khu quản lý. Đề xuất danh sách preset có tên, thời lượng, dùng ở đâu. Thư viện chuyển động phải có trong `STACK.md`.
-
-### 6. Layout → mục 5
-
-Container, padding, layout từng vùng, điều hướng trên điện thoại. Đối chiếu `docs/ui-ux/page-map.md` nếu đã có.
-
-## Kết thúc
-
-1. Chạy `node scripts/design/contrast.mjs`, dán kết quả vào báo cáo.
-2. Nhắc: khi dự án có code, token trong frontmatter phải được chép sang file ghi ở trường `source`, và hai nơi luôn sửa cùng lúc.
-3. Báo cáo ngắn: hướng bản sắc, màu chính, font, kết quả tương phản, các mục còn "Chưa điền" hoặc "Chưa chốt".
-4. Gợi ý người dùng chạy `/spec-review design` sau khi đã có `page-map.md` và spec trang, để phản biện giao diện và truy vết từ story tới trang.
-5. Nhắc người dùng đọc lại và tự đổi `status: approved`. Bước tiếp theo là liệt kê trang trong `docs/ui-ux/page-map.md` rồi dùng `/screen-spec`.
+1. Run `node scripts/design/contrast.mjs` (if available) and include its exact output.
+2. Remind the user to synchronize frontmatter tokens with the frontend CSS/theme source file whenever updated.
+3. Summarize identity direction, primary colors, typography, contrast results, and any remaining open items.
+4. Recommend running `/spec-review design` once `docs/ui-ux/page-map.md` and page specs exist.
+5. Remind the user to review and manually set `status: approved`. Next step: populate `docs/ui-ux/page-map.md` and use `/screen-spec`.

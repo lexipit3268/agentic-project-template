@@ -6,6 +6,8 @@ allowed-tools: Bash(e2e-browser:*) Bash(npx playwright:*) Bash(npx --no-install 
 
 # Browser Automation with e2e-browser
 
+> **Output language:** Write all outputs and responses in **English by default**, unless the user explicitly asks for Vietnamese.
+
 ## Quick start
 
 ```bash
